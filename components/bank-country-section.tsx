@@ -2,7 +2,7 @@
 
 import { Bankitem } from "./bank-item";
 import { ChevronDown } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { cn } from "cn";
 import { CountryFlag } from "./country-flag";
 import {
@@ -14,6 +14,7 @@ import { WeroData } from "@/app/page";
 import { calculateWeroSupport } from "@/lib/bank-helper";
 import { baseStatus } from "@/lib/status-helper";
 import { SupportStats } from "./support-stats";
+import { InfiniteGrid } from "./infinite-grid";
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
@@ -44,10 +45,14 @@ export function BankCountrySection({
   }
 
   // The server sorts by the default name, which can differ from the country-specific one
-  const sortedBanks = [...banks].sort((a, b) =>
-    (a.name[countryCode] ?? a.name.default).localeCompare(
-      b.name[countryCode] ?? b.name.default,
-    ),
+  const sortedBanks = useMemo(
+    () =>
+      [...banks].sort((a, b) =>
+        (a.name[countryCode] ?? a.name.default).localeCompare(
+          b.name[countryCode] ?? b.name.default,
+        ),
+      ),
+    [banks, countryCode],
   );
 
   return (
@@ -72,11 +77,9 @@ export function BankCountrySection({
       </CollapsibleTrigger>
       <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
         <div className="p-px">
-          <div className="grid gap-4 mt-4 md:grid-cols-2 lg:grid-cols-3">
-            {sortedBanks.map((bank) => (
-              <Bankitem key={bank.id} bank={bank} countryCode={countryCode} />
-            ))}
-          </div>
+          <InfiniteGrid items={sortedBanks} itemLabel="banks">
+            {(bank) => <Bankitem bank={bank} countryCode={countryCode} />}
+          </InfiniteGrid>
         </div>
       </CollapsibleContent>
     </Collapsible>

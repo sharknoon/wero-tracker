@@ -13,6 +13,7 @@ import { merchantCategoryOptions } from "@/lib/constants";
 import { Merchant } from "@/db/schema/merchants";
 import { baseStatus } from "@/lib/status-helper";
 import { SupportStats } from "./support-stats";
+import { InfiniteGrid } from "./infinite-grid";
 
 interface MerchantCategorySectionProps {
   category: Merchant["category"];
@@ -56,11 +57,9 @@ export function MerchantCategorySection({
         </div>
       </CollapsibleTrigger>
       <CollapsibleContent className="data-[state=closed]:animate-collapsible-up data-[state=open]:animate-collapsible-down">
-        <div className="grid gap-4 mt-4 md:grid-cols-2 lg:grid-cols-3">
-          {merchants.map((merchant) => (
-            <MerchantItem key={merchant.id} merchant={merchant} />
-          ))}
-        </div>
+        <InfiniteGrid items={merchants} itemLabel="shops">
+          {(merchant) => <MerchantItem merchant={merchant} />}
+        </InfiniteGrid>
       </CollapsibleContent>
     </Collapsible>
   );

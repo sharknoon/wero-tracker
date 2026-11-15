@@ -223,10 +223,71 @@ export async function runWeroImport(): Promise<WeroImportResult> {
       : undefined;
   }
 
-  for (const brand of p2pData.brands) {
-    if (brand.banks.length > 0) {
-      const firstBank = brand.banks[0];
+  const brandIds = new Set(
+    [...p2pData.brands, ...ecommerceData].map((brand) => brand.id),
+  );
 
+  for (const brandId of brandIds) {
+    const p2pBrand = p2pData.brands.find((brand) => brand.id === brandId);
+    const ecommerceBrand = ecommerceData.find((brand) => brand.id === brandId);
+    const sourceBrand = p2pBrand ?? ecommerceBrand;
+    // can't happen
+    if (!sourceBrand) continue;
+
+    const p2pBanks = (p2pBrand?.banks ?? [])
+      .map((bank) => ({
+        ...bank,
+        countries: bank.countries ?? [],
+      }))
+      .filter((bank) => bank.countries.length > 0);
+    const ecommerceBanks = (ecommerceBrand?.banks ?? [])
+      .map((bank) => ({
+        ...bank,
+        countries: bank.countries ?? [],
+        appIds: Array.from(
+          new Set([...bank.appIds, ...bank.apps.map((app) => app.id)]),
+        ),
+      }))
+      .filter((bank) => bank.countries.length > 0);
+    const p2pAppIds = new Set(p2pBanks.flatMap((bank) => bank.appIds));
+    const ecommerceAppIds = new Set(
+      ecommerceBanks.flatMap((bank) => bank.appIds),
+    );
+    const brand = {
+      ...sourceBrand,
+      aliases: Array.from(
+        new Set([
+          ...(p2pBrand?.aliases ?? []),
+          ...(ecommerceBrand?.aliases ?? []),
+        ]),
+      ),
+      countries: Array.from(
+        new Set([
+          ...p2pBanks.flatMap((bank) => bank.countries),
+          ...ecommerceBanks.flatMap((bank) => bank.countries),
+        ]),
+      ),
+      banks: [...p2pBanks, ...ecommerceBanks],
+      apps: [
+        ...(p2pBrand?.apps ?? []).filter((app) => p2pAppIds.has(app.id)),
+        ...[
+          ...(ecommerceBrand?.apps ?? []),
+          ...ecommerceBanks.flatMap((bank) => bank.apps),
+        ].filter((app) => ecommerceAppIds.has(app.id)),
+      ]
+        .filter(
+          (app, index, apps) =>
+            app.id !== "STANDALONE_APP_ID" &&
+            apps.findIndex((candidate) => candidate.id === app.id) === index,
+        )
+        .map((app) => ({
+          ...app,
+          useCases: [...(app.useCases ?? [])],
+          supportsDesktop: app.supportsDesktop ?? false,
+        })),
+    };
+
+    if (brand.banks.length > 0) {
       // Merge apps from a bank if they have the same name
       const appsByName = new Map<string, (typeof brand.apps)[number]>();
       const duplicateAppIds = new Map<string, string>();
@@ -254,9 +315,6 @@ export async function runWeroImport(): Promise<WeroImportResult> {
       }
       brand.apps = Array.from(appsByName.values());
 
-      // Find matching ecommerce bank data
-      const ecommerceBankData = findEcommerceBank(brand.id, firstBank);
-
       // Get existing bank data for preserving manual fields
       const existingBank = await db.query.banks.findFirst({
         where: eq(banks.id, brand.id),
@@ -280,7 +338,7 @@ export async function runWeroImport(): Promise<WeroImportResult> {
             new Set(
               brand.banks
                 .filter((b) => b.appIds.includes(app.id))
-                .flatMap((b) => b.countries ?? brand.countries),
+                .flatMap((b) => b.countries),
             ),
           );
 
@@ -346,7 +404,10 @@ export async function runWeroImport(): Promise<WeroImportResult> {
           existingBank?.standaloneAppSupport || { default: "unsupported" },
           brand.countries,
           (c) =>
-            firstBank.supportsStandaloneApp
+            brand.banks.some(
+              (bank) =>
+                bank.countries.includes(c) && bank.supportsStandaloneApp,
+            )
               ? "supported"
               : resolveCountryOverride(existingBank?.standaloneAppSupport, c) ||
                 "unsupported",
@@ -354,15 +415,34 @@ export async function runWeroImport(): Promise<WeroImportResult> {
         p2pPaymentsSupport: createCountryOverride<SupportStatus>(
           existingBank?.p2pPaymentsSupport || { default: "unsupported" },
           brand.countries,
-          () => "supported",
+          (c) =>
+            p2pBanks.some((bank) => bank.countries.includes(c))
+              ? "supported"
+              : resolveCountryOverride(existingBank?.p2pPaymentsSupport, c) ||
+                "unsupported",
         ),
         eCommercePaymentsSupport: createCountryOverride<SupportStatus>(
           existingBank?.eCommercePaymentsSupport || { default: "unsupported" },
           brand.countries,
           (c) =>
-            ecommerceBankData?.supportedPaymentUseCases.includes(
-              "SingleImmediatePayments",
-            )
+            ecommerceBanks.some(
+              (bank) =>
+                bank.countries.includes(c) &&
+                bank.supportedPaymentUseCases.includes(
+                  "SingleImmediatePayments",
+                ),
+            ) ||
+            (!ecommerceBrand &&
+              p2pBanks.some(
+                (bank) =>
+                  bank.countries.includes(c) &&
+                  findEcommerceBank(
+                    brand.id,
+                    bank,
+                  )?.supportedPaymentUseCases.includes(
+                    "SingleImmediatePayments",
+                  ),
+              ))
               ? "supported"
               : resolveCountryOverride(
                   existingBank?.eCommercePaymentsSupport,
