@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusBadge, StatusDot } from "./status-badge";
 import { NotesText } from "./notes-text";
+import { InfoHoverCard } from "./info-hover-card";
 import { ExternalLink, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { cn } from "cn";
 import {
@@ -14,8 +15,9 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useEditor } from "@/lib/editor-context";
-import { Bank } from "@/db/schema/banks";
+import { Bank, ECommerceFeature, eCommerceFeatures } from "@/db/schema/banks";
 import { SupportStatus } from "@/db/schema/support";
+import { eCommerceFeatureOptions } from "@/lib/constants";
 import { redirect, usePathname, useSearchParams } from "next/navigation";
 import { ContributionAction } from "@/db/schema/contributions";
 import { resolveBank } from "@/lib/bank-helper";
@@ -127,6 +129,11 @@ export function Bankitem({ bank: unresolvedBank, countryCode }: BankItemProps) {
             <FeatureItem
               label="eCommerce"
               status={bank.eCommercePaymentsSupport}
+              info={
+                bank.eCommerceFeatures.length > 0 && (
+                  <ECommerceFeaturesInfo features={bank.eCommerceFeatures} />
+                )
+              }
             />
             <FeatureItem label="POS" status={bank.posPaymentsSupport} />
           </div>
@@ -163,15 +170,63 @@ export function Bankitem({ bank: unresolvedBank, countryCode }: BankItemProps) {
 function FeatureItem({
   label,
   status,
+  info,
 }: {
   label: string;
   status: SupportStatus;
+  info?: React.ReactNode;
 }) {
   return (
     <div className="flex flex-col justify-between items-center gap-1.5 rounded-lg bg-secondary/50 p-2">
       <span className="text-xs text-muted-foreground">{label}</span>
-      <StatusBadge status={status} compact />
+      {/* The info button sits next to the badge without moving it off-center */}
+      <div className="relative">
+        <StatusBadge status={status} compact />
+        {info && (
+          <div className="absolute left-[115%] top-1/2 -translate-y-1/2">
+            {info}
+          </div>
+        )}
+      </div>
     </div>
+  );
+}
+
+function ECommerceFeaturesInfo({ features }: { features: ECommerceFeature[] }) {
+  return (
+    <InfoHoverCard ariaLabel="View eCommerce features">
+      <h4 className="mb-2 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+        eCommerce Features
+      </h4>
+      <ul className="space-y-2">
+        {eCommerceFeatures.map((feature) => {
+          const {
+            icon: Icon,
+            label,
+            description,
+          } = eCommerceFeatureOptions[feature];
+          return (
+            <li key={feature} className="flex items-start gap-2">
+              <div className="shrink-0 pt-0.5">
+                <StatusBadge
+                  status={
+                    features.includes(feature) ? "supported" : "unsupported"
+                  }
+                  compact
+                />
+              </div>
+              <div>
+                <p className="flex items-center gap-1.5 text-sm">
+                  <Icon size={14} className="shrink-0" />
+                  {label}
+                </p>
+                <p className="text-xs text-muted-foreground">{description}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </InfoHoverCard>
   );
 }
 

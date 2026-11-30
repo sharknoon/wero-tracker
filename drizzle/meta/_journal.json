@@ -50,6 +50,13 @@
       "when": 1792690791106,
       "tag": "0006_contribution_co_author",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796039379799,
+      "tag": "0007_bank_ecommerce_features",
+      "breakpoints": true
     }
   ]
 }

@@ -1,6 +1,17 @@
+import type { ECommerceFeature } from "@/db/schema/banks";
 import type { Merchant } from "@/db/schema/merchants";
 import type { SupportStatus } from "@/db/schema/support";
-import { CircleCheck, CircleQuestionMark, CircleX, Clock } from "lucide-react";
+import {
+  CircleCheck,
+  CircleQuestionMark,
+  CircleX,
+  Clock,
+  MousePointerClick,
+  Repeat,
+  ShoppingCart,
+  Truck,
+  Users,
+} from "lucide-react";
 import { BaseSupportStatus } from "@/lib/status-helper";
 
 // The default size of a contributions page
@@ -70,6 +81,43 @@ export const baseSupportStatusOptions: {
     label: "Unknown",
   },
 ];
+
+// Extra eCommerce use cases, shown below the regular eCommerce support
+export const eCommerceFeatureOptions: Record<
+  ECommerceFeature,
+  { icon: React.ElementType; label: string; description: string }
+> = {
+  SingleImmediatePayments: {
+    icon: ShoppingCart,
+    label: "Single payment",
+    description:
+      "The regular checkout: approve in the app and the money is transferred immediately, e.g. purchasing goods online.",
+  },
+  EventDependentPayments: {
+    icon: Truck,
+    label: "Pay on delivery",
+    description:
+      "The payment is approved at checkout, but only captured once an event happens, e.g. shipping or delivery.",
+  },
+  SubscriptionPayments: {
+    icon: Repeat,
+    label: "Subscriptions",
+    description:
+      "Recurring payments: approve a mandate once in the app, the merchant charges you weekly, monthly or yearly, e.g. for a gym membership.",
+  },
+  ConsumerPresentFuturePaymentPayments: {
+    icon: MousePointerClick,
+    label: "Future payments",
+    description:
+      "Later checkouts reuse a consent you gave the merchant before, e.g. for one-click payments.",
+  },
+  C2CPayments: {
+    icon: Users,
+    label: "C2C payment requests",
+    description:
+      "Pay a payment request from another person (e.g. Tikkie) through the checkout. Not the same as Wero P2P.",
+  },
+};
 
 // Merchant category options
 export const merchantCategoryOptions: {

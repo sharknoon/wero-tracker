@@ -1,11 +1,5 @@
-import { Fragment, useMemo, useState } from "react";
-import { Info } from "lucide-react";
-import { cn } from "cn";
-import {
-  HoverCard,
-  HoverCardContent,
-  HoverCardTrigger,
-} from "@/components/ui/hover-card";
+import { Fragment, useMemo } from "react";
+import { InfoHoverCard } from "./info-hover-card";
 
 interface NotesTextProps {
   notes: string;
@@ -56,28 +50,10 @@ function parseNotesWithLinks(notes: string): React.ReactNode[] {
  */
 export function NotesText({ notes, className }: NotesTextProps) {
   const elements = useMemo(() => parseNotesWithLinks(notes), [notes]);
-  const [open, setOpen] = useState(false);
 
   return (
-    <HoverCard open={open} onOpenChange={setOpen} openDelay={150}>
-      <HoverCardTrigger asChild>
-        <button
-          type="button"
-          className={cn(
-            "inline-flex items-center gap-1 rounded-full p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer",
-            className,
-          )}
-          aria-label="View notes"
-          // Hover cards don't open on touch, so allow tapping as well
-          onClick={() => setOpen((o) => !o)}
-        >
-          <Info size={14} />
-          <span className="text-xs leading-none translate-y-px">Info</span>
-        </button>
-      </HoverCardTrigger>
-      <HoverCardContent side="top" className="w-auto max-w-xs md:max-w-md">
-        <p className="text-sm leading-relaxed">{elements}</p>
-      </HoverCardContent>
-    </HoverCard>
+    <InfoHoverCard ariaLabel="View notes" label="Info" className={className}>
+      <p className="text-sm leading-relaxed">{elements}</p>
+    </InfoHoverCard>
   );
 }

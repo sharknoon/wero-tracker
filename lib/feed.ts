@@ -1,10 +1,16 @@
 import { db } from "@/db";
-import { BankingApp, CountryOverride, NewBank } from "@/db/schema/banks";
+import {
+  BankingApp,
+  CountryOverride,
+  ECommerceFeature,
+  NewBank,
+} from "@/db/schema/banks";
 import type { Contribution } from "@/db/schema/contributions";
 import { MerchantCategory, NewMerchant } from "@/db/schema/merchants";
 import { SupportStatus } from "@/db/schema/support";
 import {
   baseSupportStatusOptions,
+  eCommerceFeatureOptions,
   merchantCategoryOptions,
   PartnerSystem,
   partnerSystemOptions,
@@ -110,6 +116,12 @@ const FIELDS: { [K in LabeledField]: FieldFormatter<K> } = {
   eCommercePaymentsSupport: {
     label: "E-commerce payments",
     format: overridable<SupportStatus>(status),
+  },
+  eCommerceFeatures: {
+    label: "E-commerce features",
+    format: overridable<ECommerceFeature[]>((features) =>
+      list(features.map((f) => eCommerceFeatureOptions[f].label)),
+    ),
   },
   posPaymentsSupport: {
     label: "POS payments",

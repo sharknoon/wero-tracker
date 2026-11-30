@@ -1,4 +1,4 @@
-import { Bank } from "@/db/schema/banks";
+import { Bank, ECommerceFeature } from "@/db/schema/banks";
 import { SupportStatus } from "@/db/schema/support";
 import { baseStatus } from "@/lib/status-helper";
 
@@ -30,6 +30,7 @@ export type ResolvedBank = Omit<
   | "website"
   | "p2pPaymentsSupport"
   | "eCommercePaymentsSupport"
+  | "eCommerceFeatures"
   | "posPaymentsSupport"
   | "standaloneAppSupport"
   | "bankingApps"
@@ -39,6 +40,7 @@ export type ResolvedBank = Omit<
   website: string;
   p2pPaymentsSupport: SupportStatus;
   eCommercePaymentsSupport: SupportStatus;
+  eCommerceFeatures: ECommerceFeature[];
   posPaymentsSupport: SupportStatus;
   standaloneAppSupport: SupportStatus;
   bankingApps: (Omit<
@@ -66,6 +68,8 @@ export function resolveBank(bank: Bank, countryCode: string): ResolvedBank {
     eCommercePaymentsSupport:
       bank.eCommercePaymentsSupport[countryCode] ??
       bank.eCommercePaymentsSupport.default,
+    eCommerceFeatures:
+      bank.eCommerceFeatures[countryCode] ?? bank.eCommerceFeatures.default,
     posPaymentsSupport:
       bank.posPaymentsSupport[countryCode] ?? bank.posPaymentsSupport.default,
     standaloneAppSupport:

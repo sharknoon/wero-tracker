@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { SessionProvider } from "@/lib/session-context";
@@ -36,9 +37,10 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   // Not awaited on purpose: the layout stays statically prerenderable and the
-  // session streams in with the same response
-  const sessionPromise = headers().then((h) =>
-    auth.api.getSession({ headers: h }),
+  // session streams in with the same response. connection() is needed because
+  // getSession uses `new Date()`, which is only allowed at request time.
+  const sessionPromise = connection().then(async () =>
+    auth.api.getSession({ headers: await headers() }),
   );
 
   return (

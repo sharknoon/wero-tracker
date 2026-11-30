@@ -5,6 +5,7 @@ import {
 import { ContributionsPage } from "./contributions-page";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
 export const metadata = {
@@ -13,6 +14,8 @@ export const metadata = {
 };
 
 async function getCurrentUserRole() {
+  // getSession uses `new Date()`, which is only allowed at request time
+  await connection();
   const session = await auth.api.getSession({ headers: await headers() });
   if (!session?.user) return null;
 

@@ -918,6 +918,8 @@ export function BankDialog() {
           countries,
           p2pPaymentsSupport,
           eCommercePaymentsSupport,
+          // Not editable, only filled by the Wero import
+          eCommerceFeatures: existingBank!.eCommerceFeatures,
           posPaymentsSupport,
           standaloneAppSupport,
           bankingApps: apps.map((app) => ({

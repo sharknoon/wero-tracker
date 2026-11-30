@@ -16,6 +16,17 @@ export type CountryOverride<T> = {
   [countryCode: string]: T;
 };
 
+// eCommerce use cases, named like in the Wero API. SingleImmediatePayments
+// (the regular checkout) is also covered by eCommercePaymentsSupport.
+export const eCommerceFeatures = [
+  "SingleImmediatePayments",
+  "EventDependentPayments",
+  "SubscriptionPayments",
+  "ConsumerPresentFuturePaymentPayments",
+  "C2CPayments",
+] as const;
+export type ECommerceFeature = (typeof eCommerceFeatures)[number];
+
 export const banks = pgTable(
   "banks",
   {
@@ -31,6 +42,10 @@ export const banks = pgTable(
       .notNull(),
     eCommercePaymentsSupport: json("e_commerce_payments_support")
       .$type<CountryOverride<SupportStatus>>()
+      .notNull(),
+    eCommerceFeatures: json("e_commerce_features")
+      .$type<CountryOverride<ECommerceFeature[]>>()
+      .default({ default: [] })
       .notNull(),
     posPaymentsSupport: json("pos_payments_support")
       .$type<CountryOverride<SupportStatus>>()
@@ -81,6 +96,7 @@ const baseBankSchema = createInsertSchema(banks).extend({
   website: countryOverrideSchema(z.url()),
   p2pPaymentsSupport: countryOverrideSchema(supportStatusesSchema),
   eCommercePaymentsSupport: countryOverrideSchema(supportStatusesSchema),
+  eCommerceFeatures: countryOverrideSchema(z.array(z.enum(eCommerceFeatures))),
   posPaymentsSupport: countryOverrideSchema(supportStatusesSchema),
   standaloneAppSupport: countryOverrideSchema(supportStatusesSchema),
   bankingApps: z.array(
