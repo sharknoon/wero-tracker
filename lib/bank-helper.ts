@@ -1,6 +1,5 @@
 import { Bank, ECommerceFeature } from "@/db/schema/banks";
 import { SupportStatus } from "@/db/schema/support";
-import { baseStatus } from "@/lib/status-helper";
 
 export function calculateWeroSupport(
   bank: Pick<
@@ -14,11 +13,9 @@ export function calculateWeroSupport(
     bank.eCommercePaymentsSupport[countryCode] ||
       bank.eCommercePaymentsSupport.default,
     bank.posPaymentsSupport[countryCode] || bank.posPaymentsSupport.default,
-  ].map((s) => [baseStatus(s), s] as const);
+  ];
   for (const status of ["supported", "announced", "unsupported"] as const) {
-    for (const [base, original] of statuses) {
-      if (base === status) return original;
-    }
+    if (statuses.includes(status)) return status;
   }
   return "unknown";
 }

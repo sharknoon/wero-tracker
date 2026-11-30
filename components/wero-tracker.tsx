@@ -30,7 +30,7 @@ import { countries } from "@/lib/constants";
 import { MerchantDialog } from "./merchant-dialog";
 import { BankDialog } from "./bank-dialog";
 import { Merchant } from "@/db/schema/merchants";
-import { baseStatus, BaseSupportStatus } from "@/lib/status-helper";
+import { SupportStatus } from "@/db/schema/support";
 import { WeroData } from "@/app/page";
 import { useSession } from "@/lib/session-context";
 import { calculateWeroSupport } from "@/lib/bank-helper";
@@ -55,9 +55,7 @@ export function WeroTracker({ data }: WeroTrackerProps) {
 
 function WeroTrackerContent({ data }: WeroTrackerProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedStatuses, setSelectedStatuses] = useState<BaseSupportStatus[]>(
-    [],
-  );
+  const [selectedStatuses, setSelectedStatuses] = useState<SupportStatus[]>([]);
 
   const { openEditorDialog } = useEditor();
   const searchParams = useSearchParams();
@@ -130,9 +128,7 @@ function WeroTrackerContent({ data }: WeroTrackerProps) {
           .filter(
             (code) =>
               selectedStatuses.length === 0 ||
-              selectedStatuses.includes(
-                baseStatus(calculateWeroSupport(bank, code)),
-              ),
+              selectedStatuses.includes(calculateWeroSupport(bank, code)),
           )
           .forEach((countryCode) => {
             if (!countryMap.has(countryCode)) {
@@ -170,7 +166,7 @@ function WeroTrackerContent({ data }: WeroTrackerProps) {
       .filter(
         (merchant) =>
           selectedStatuses.length === 0 ||
-          selectedStatuses.includes(baseStatus(merchant.weroSupport)),
+          selectedStatuses.includes(merchant.weroSupport),
       )
       .forEach((merchant) => {
         if (!categoryMap.has(merchant.category)) {

@@ -34,10 +34,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Separator } from "@/components/ui/separator";
-import {
-  merchantCategoryOptions,
-  baseSupportStatusOptions,
-} from "@/lib/constants";
+import { merchantCategoryOptions, supportStatusOptions } from "@/lib/constants";
 import { AliasInput } from "./dialog-shared";
 import { isValidUrl } from "@/lib/myutils";
 import {
@@ -290,7 +287,7 @@ function MerchantFormContent({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {baseSupportStatusOptions.map((option) => (
+              {supportStatusOptions.map((option) => (
                 <SelectItem key={option.value} value={option.value}>
                   <option.icon className={option.iconColor} size={16} />
                   {option.label}

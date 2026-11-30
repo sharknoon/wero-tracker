@@ -5,7 +5,6 @@ import { countries } from "@/lib/constants";
 import { WeroData } from "@/app/page";
 import { Bank } from "@/db/schema/banks";
 import { calculateWeroSupport } from "@/lib/bank-helper";
-import { baseStatus } from "@/lib/status-helper";
 
 interface StatsOverviewProps {
   data: WeroData;
@@ -22,7 +21,7 @@ export function StatsOverview({ data, activeView }: StatsOverviewProps) {
     for (const bank of data.banks) {
       const statuses = bank.countries.map((country) => ({
         country,
-        status: baseStatus(calculateWeroSupport(bank, country)),
+        status: calculateWeroSupport(bank, country),
       }));
 
       for (const { country, status } of statuses) {
@@ -75,10 +74,10 @@ export function StatsOverview({ data, activeView }: StatsOverviewProps) {
 
   const merchantStats = useMemo(() => {
     const supportedMerchants = data.merchants.filter(
-      (m) => baseStatus(m.weroSupport) === "supported",
+      (m) => m.weroSupport === "supported",
     );
     const announcedMerchants = data.merchants.filter(
-      (m) => baseStatus(m.weroSupport) === "announced",
+      (m) => m.weroSupport === "announced",
     );
 
     return [

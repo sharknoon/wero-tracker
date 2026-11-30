@@ -7,13 +7,6 @@ import {
   CircleQuestionMark,
 } from "lucide-react";
 import { SupportStatus } from "@/db/schema/support";
-import { partnerSystemOptions, PartnerSystem } from "@/lib/constants";
-import Image from "next/image";
-import {
-  baseStatus,
-  BaseSupportStatus,
-  parseStatus,
-} from "@/lib/status-helper";
 
 interface StatusBadgeProps {
   status: SupportStatus;
@@ -21,7 +14,7 @@ interface StatusBadgeProps {
 }
 
 const statusConfig: Record<
-  BaseSupportStatus,
+  SupportStatus,
   {
     label: string;
     icon: typeof Check;
@@ -51,11 +44,7 @@ const statusConfig: Record<
 };
 
 export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
-  const { base, partner } = parseStatus(status);
-  const config = statusConfig[base];
-  const partnerInfo = partner
-    ? partnerSystemOptions[partner as PartnerSystem]
-    : undefined;
+  const config = statusConfig[status];
   const Icon = config.icon;
 
   return (
@@ -78,40 +67,8 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
         }}
       >
         <Icon size={compact ? 12 : 14} />
-        {compact && partnerInfo && (
-          <>
-            <span className="text-[10px]">via </span>
-            <Image
-              src={`/${partnerInfo.icon}`}
-              alt={partnerInfo.label}
-              width={12}
-              height={12}
-              className="bg-white rounded-[3px]"
-            />
-          </>
-        )}
         {!compact && <span>{config.label}</span>}
       </div>
-      {!compact &&
-        partnerInfo &&
-        (base === "announced" || base === "supported") && (
-          <div
-            className="flex justify-center items-center px-2 py-0.5 text-[10px]"
-            style={{
-              color: `color-mix(in oklab, var(${config.colorCSSVar}) 37%, black)`,
-            }}
-          >
-            <span>via&nbsp;</span>
-            <Image
-              src={`/${partnerInfo.icon}`}
-              alt={partnerInfo.label}
-              width={12}
-              height={12}
-              className="bg-white rounded-[3px]"
-            />
-            <span>&nbsp;{partnerInfo.label}</span>
-          </div>
-        )}
     </div>
   );
 }
@@ -123,7 +80,7 @@ export function StatusDot({
   status: SupportStatus;
   className?: string;
 }) {
-  const colorClasses: Record<BaseSupportStatus, string> = {
+  const colorClasses: Record<SupportStatus, string> = {
     supported: "bg-status-supported",
     announced: "bg-status-announced",
     unsupported: "bg-status-unsupported",
@@ -134,7 +91,7 @@ export function StatusDot({
     <span
       className={cn(
         "inline-block size-2 rounded-full",
-        colorClasses[baseStatus(status)],
+        colorClasses[status],
         className,
       )}
     />

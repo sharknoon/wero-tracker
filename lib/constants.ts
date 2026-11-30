@@ -12,7 +12,6 @@ import {
   Truck,
   Users,
 } from "lucide-react";
-import { BaseSupportStatus } from "@/lib/status-helper";
 
 // The default size of a contributions page
 export const CONTRIBUTIONS_PAGE_SIZE = 20;
@@ -50,10 +49,10 @@ export const countries: string[] = [
 ];
 
 // All available support statuses
-export const baseSupportStatusOptions: {
+export const supportStatusOptions: {
   icon: React.ElementType;
   iconColor: string;
-  value: BaseSupportStatus;
+  value: SupportStatus;
   label: string;
 }[] = [
   {
@@ -217,108 +216,3 @@ export const merchantCategoryOptions: {
     label: "Other",
   },
 ];
-
-// All available partner systems (EuroPA alliance)
-export type PartnerSystem =
-  "bizum" | "bancomat" | "mb-way" | "vipps" | "mobilepay" | "blik" | "iris";
-export const partnerSystemOptions: Record<
-  PartnerSystem,
-  {
-    icon: string;
-    value: PartnerSystem;
-    label: string;
-    countries: string[]; // List of country codes where this system is available
-  }
-> = {
-  bizum: {
-    icon: "icons/bizum.svg",
-    value: "bizum",
-    label: "Bizum",
-    countries: ["ES"],
-  },
-  bancomat: {
-    icon: "icons/bancomat.svg",
-    value: "bancomat",
-    label: "BANCOMAT Pay",
-    countries: ["IT"],
-  },
-  "mb-way": {
-    icon: "icons/mb-way.svg",
-    value: "mb-way",
-    label: "MB WAY",
-    countries: ["PT"],
-  },
-  vipps: {
-    icon: "icons/vipps.svg",
-    value: "vipps",
-    label: "Vipps",
-    countries: ["NO"],
-  },
-  mobilepay: {
-    icon: "icons/mobilepay.svg",
-    value: "mobilepay",
-    label: "MobilePay",
-    countries: ["DK", "FI"],
-  },
-  blik: {
-    icon: "icons/blik.svg",
-    value: "blik",
-    label: "BLIK",
-    countries: ["PL"],
-  },
-  iris: {
-    icon: "icons/iris.svg",
-    value: "iris",
-    label: "IRIS",
-    countries: ["GR"],
-  },
-};
-export type PartnerSystemOption =
-  (typeof partnerSystemOptions)[keyof typeof partnerSystemOptions];
-
-/**
- * Returns support status options filtered for a specific country.
- * When a country is provided, inserts partner-system-specific options
- * (e.g. "Supported via Bizum") after their base status.
- * When no country is given, returns only the 4 base options.
- */
-export function getStatusOptionsForCountry(country?: string) {
-  if (!country) return baseSupportStatusOptions;
-
-  const partners = Object.values(partnerSystemOptions).filter((p) =>
-    p.countries.includes(country),
-  );
-  if (partners.length === 0) return baseSupportStatusOptions;
-
-  type StatusOptions = (Omit<
-    (typeof baseSupportStatusOptions)[number],
-    "value"
-  > & {
-    value: SupportStatus;
-  })[];
-
-  const result: StatusOptions = [];
-  for (const opt of baseSupportStatusOptions) {
-    result.push(opt);
-    if (opt.value === "supported") {
-      for (const p of partners) {
-        result.push({
-          icon: CircleCheck,
-          iconColor: "text-status-supported",
-          value: `supported-via-${p.value}` as SupportStatus,
-          label: `Supported via ${p.label}`,
-        });
-      }
-    } else if (opt.value === "announced") {
-      for (const p of partners) {
-        result.push({
-          icon: Clock,
-          iconColor: "text-status-announced",
-          value: `announced-via-${p.value}` as SupportStatus,
-          label: `Announced via ${p.label}`,
-        });
-      }
-    }
-  }
-  return result;
-}

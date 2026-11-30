@@ -9,13 +9,10 @@ import type { Contribution } from "@/db/schema/contributions";
 import { MerchantCategory, NewMerchant } from "@/db/schema/merchants";
 import { SupportStatus } from "@/db/schema/support";
 import {
-  baseSupportStatusOptions,
+  supportStatusOptions,
   eCommerceFeatureOptions,
   merchantCategoryOptions,
-  PartnerSystem,
-  partnerSystemOptions,
 } from "@/lib/constants";
-import { parseStatus } from "@/lib/status-helper";
 import { Feed } from "feed";
 import { cacheLife, cacheTag } from "next/cache";
 
@@ -65,13 +62,8 @@ function category(value: MerchantCategory): string {
 }
 
 function status(value: SupportStatus): string {
-  const { base, partner } = parseStatus(value);
-  const label =
-    baseSupportStatusOptions.find((o) => o.value === base)?.label ?? base;
-  if (!partner) return escapeHtml(label);
-  const partnerLabel =
-    partnerSystemOptions[partner as PartnerSystem]?.label ?? partner;
-  return escapeHtml(`${label} via ${partnerLabel}`);
+  const option = supportStatusOptions.find((o) => o.value === value);
+  return escapeHtml(option?.label ?? value);
 }
 
 function overridable<T>(format: (value: NonNullable<T>) => string) {

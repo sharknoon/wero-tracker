@@ -24,12 +24,10 @@ import { SupportStatus } from "@/db/schema/support";
 import { ChevronRight, ExternalLink, Plus, X } from "lucide-react";
 import { CountryFlag } from "./country-flag";
 import {
-  baseSupportStatusOptions,
+  supportStatusOptions,
   countries as allCountries,
-  getStatusOptionsForCountry,
 } from "@/lib/constants";
 import { Bank, CountryOverride } from "@/db/schema/banks";
-import { baseStatus } from "@/lib/status-helper";
 import { useState } from "react";
 import { cn } from "cn";
 
@@ -502,7 +500,6 @@ export interface SupportStatusSelectProps {
   onSupportStatusChange: (value: CountryOverride<SupportStatus>) => void;
   countries: string[];
   label: string;
-  includePartnerSystems?: boolean;
   disabled?: boolean;
   required?: boolean;
 }
@@ -512,7 +509,6 @@ export function SupportStatusSelect({
   onSupportStatusChange,
   countries,
   label,
-  includePartnerSystems,
   disabled,
   required,
 }: SupportStatusSelectProps) {
@@ -527,39 +523,31 @@ export function SupportStatusSelect({
   const renderSelect = (
     value: SupportStatus,
     onChange: (v: SupportStatus) => void,
-    country: string | undefined,
-  ) => {
-    const options = getStatusOptionsForCountry(
-      includePartnerSystems ? country : undefined,
-    );
-    return (
-      <Select
-        value={value}
-        onValueChange={(v) => onChange(v as SupportStatus)}
-        disabled={disabled}
-      >
-        <SelectTrigger className="w-full">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {options.map((option) => (
-            <SelectItem key={option.value} value={option.value}>
-              <option.icon className={option.iconColor} size={16} />
-              {option.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
-    );
-  };
+  ) => (
+    <Select
+      value={value}
+      onValueChange={(v) => onChange(v as SupportStatus)}
+      disabled={disabled}
+    >
+      <SelectTrigger className="w-full">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {supportStatusOptions.map((option) => (
+          <SelectItem key={option.value} value={option.value}>
+            <option.icon className={option.iconColor} size={16} />
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
-  const statusCounts = baseSupportStatusOptions
+  const statusCounts = supportStatusOptions
     .map((option) => ({
       option,
       count: countries.filter(
-        (c) =>
-          baseStatus(supportStatus[c] ?? supportStatus.default) ===
-          option.value,
+        (c) => (supportStatus[c] ?? supportStatus.default) === option.value,
       ).length,
     }))
     .filter(({ count }) => count > 0);
@@ -570,10 +558,8 @@ export function SupportStatusSelect({
         <div key={c} className="flex items-center gap-2">
           <CountryRowLabel country={c} />
           <div className="flex-1 min-w-0">
-            {renderSelect(
-              supportStatus[c] ?? supportStatus.default,
-              (v) => setForCountry(c, v),
-              c,
+            {renderSelect(supportStatus[c] ?? supportStatus.default, (v) =>
+              setForCountry(c, v),
             )}
           </div>
         </div>
@@ -587,16 +573,13 @@ export function SupportStatusSelect({
         {label} {required && <span className="text-destructive">*</span>}
       </Label>
       {countries.length === 0 &&
-        renderSelect(
-          supportStatus.default,
-          (v) => onSupportStatusChange({ ...supportStatus, default: v }),
-          undefined,
+        renderSelect(supportStatus.default, (v) =>
+          onSupportStatusChange({ ...supportStatus, default: v }),
         )}
       {countries.length === 1 &&
         renderSelect(
           supportStatus[countries[0]] ?? supportStatus.default,
           (v) => setForCountry(countries[0], v),
-          countries[0],
         )}
       {countries.length >= 2 && (
         <PerCountryDialog

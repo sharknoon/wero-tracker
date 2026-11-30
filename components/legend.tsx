@@ -1,8 +1,8 @@
 import { StatusDot } from "./status-badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { BaseSupportStatus } from "@/lib/status-helper";
+import { SupportStatus } from "@/db/schema/support";
 
-const items: { status: BaseSupportStatus; label: string }[] = [
+const items: { status: SupportStatus; label: string }[] = [
   { status: "supported", label: "Supported" },
   { status: "announced", label: "Announced" },
   { status: "unsupported", label: "Unsupported" },
@@ -13,8 +13,8 @@ export function Legend({
   selectedStatuses,
   onStatusChange,
 }: {
-  selectedStatuses: BaseSupportStatus[];
-  onStatusChange: (statuses: BaseSupportStatus[]) => void;
+  selectedStatuses: SupportStatus[];
+  onStatusChange: (statuses: SupportStatus[]) => void;
 }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg bg-card px-4 py-3">
@@ -26,7 +26,7 @@ export function Legend({
         variant="outline"
         size="sm"
         value={selectedStatuses}
-        onValueChange={(value) => onStatusChange(value as BaseSupportStatus[])}
+        onValueChange={(value) => onStatusChange(value as SupportStatus[])}
         className="flex-wrap"
         aria-label="Filter by status"
       >

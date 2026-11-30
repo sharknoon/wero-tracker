@@ -11,7 +11,6 @@ import {
 } from "@/components/ui/collapsible";
 import { merchantCategoryOptions } from "@/lib/constants";
 import { Merchant } from "@/db/schema/merchants";
-import { baseStatus } from "@/lib/status-helper";
 import { SupportStats } from "./support-stats";
 import { InfiniteGrid } from "./infinite-grid";
 
@@ -31,7 +30,7 @@ export function MerchantCategorySection({
 
   const counts = { supported: 0, announced: 0, unsupported: 0, unknown: 0 };
   for (const merchant of merchants) {
-    counts[baseStatus(merchant.weroSupport)]++;
+    counts[merchant.weroSupport]++;
   }
 
   return (

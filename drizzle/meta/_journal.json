@@ -57,6 +57,13 @@
       "when": 1796039379799,
       "tag": "0007_bank_ecommerce_features",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796043931356,
+      "tag": "0008_remove_partner_systems",
+      "breakpoints": true
     }
   ]
 }

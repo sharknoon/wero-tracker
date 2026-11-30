@@ -12,7 +12,6 @@ import {
 } from "@/components/ui/collapsible";
 import { WeroData } from "@/app/page";
 import { calculateWeroSupport } from "@/lib/bank-helper";
-import { baseStatus } from "@/lib/status-helper";
 import { SupportStats } from "./support-stats";
 import { InfiniteGrid } from "./infinite-grid";
 
@@ -41,7 +40,7 @@ export function BankCountrySection({
 
   const counts = { supported: 0, announced: 0, unsupported: 0, unknown: 0 };
   for (const bank of banks) {
-    counts[baseStatus(calculateWeroSupport(bank, countryCode))]++;
+    counts[calculateWeroSupport(bank, countryCode)]++;
   }
 
   // The server sorts by the default name, which can differ from the country-specific one

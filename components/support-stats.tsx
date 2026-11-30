@@ -1,7 +1,7 @@
-import { BaseSupportStatus } from "@/lib/status-helper";
+import { SupportStatus } from "@/db/schema/support";
 
 const segments: {
-  status: BaseSupportStatus;
+  status: SupportStatus;
   label: string;
   className: string;
 }[] = [
@@ -22,7 +22,7 @@ export function SupportStats({
 }: {
   total: number;
   unit: string;
-  counts: Record<BaseSupportStatus, number>;
+  counts: Record<SupportStatus, number>;
 }) {
   return (
     <div className="flex flex-col items-end gap-1.5 shrink-0">
