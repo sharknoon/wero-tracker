@@ -7,7 +7,7 @@ import {
 } from "@/db/schema/banks";
 import { SupportStatus } from "@/db/schema/support";
 import { eq } from "drizzle-orm";
-import { createBankContribution } from "@/actions/contribution-actions";
+import { createWeroBankContribution } from "@/lib/bank-contributions";
 import { deepEqual } from "@/lib/myutils";
 import { downloadFile } from "@/lib/download";
 import { fetchWeroData, PaymentUseCase, WeroData } from "@/lib/wero-api";
@@ -211,10 +211,11 @@ export async function runWeroImport(): Promise<WeroImportResult> {
             .filter(([, features]) => features.length > 0),
         ),
       },
-      posPaymentsSupport: createCountryOverride<SupportStatus>(
+      // Wero has no POS use case yet, until then the existing status is kept
+      posPaymentsSupport: createCountryOverride(
         existingBank?.posPaymentsSupport ?? { default: "unsupported" },
         countries,
-        () => "unsupported",
+        (c) => supportStatus(existingBank?.posPaymentsSupport, c, false),
       ),
       bankingApps,
       notes: existingBank?.notes ?? {
@@ -231,7 +232,7 @@ export async function runWeroImport(): Promise<WeroImportResult> {
   const additions: string[] = [];
   const updates: string[] = [];
   for (const { existing, bank } of banksToUpsert) {
-    const { success, message } = await createBankContribution(
+    const { success, message } = await createWeroBankContribution(
       existing
         ? {
             action: "edit",
@@ -243,7 +244,6 @@ export async function runWeroImport(): Promise<WeroImportResult> {
             data: bank,
             reason: "Automated addition from Wero API",
           },
-      "system",
     );
     if (!success) {
       errors.push(

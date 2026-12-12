@@ -14,6 +14,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
 import { downloadFile } from "@/lib/download";
 import { getDomain } from "tldts";
+import { resolveLogoUrl } from "@/lib/logo";
 
 export async function getAllBanks() {
   "use cache";
@@ -27,18 +28,28 @@ export async function getAllBanks() {
 }
 
 export async function createBank(
-  bank: Omit<NewBank, "id" | "createdAt" | "updatedAt"> & { id?: string },
+  bank: Omit<
+    NewBank,
+    "id" | "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+  > & {
+    id?: string;
+    logoUrl?: string;
+    logoChecksum?: string;
+  },
 ): Promise<Bank> {
   await requireAdmin();
 
   newBankSchema.strict().parse(bank);
 
-  const newBank: NewBank = { ...bank, id: bank.id ?? crypto.randomUUID() };
-
-  // Mirror bank logo to S3
-  const mirroredLogo = await mirrorUrl(bank.logoUrl, newBank.id);
-  newBank.logoUrl = mirroredLogo.url;
-  newBank.logoChecksum = mirroredLogo.checksum;
+  const id = bank.id || crypto.randomUUID();
+  const logoUrl = bank.logoUrl || (await resolveLogoUrl(bank.website.default));
+  const mirroredLogo = await mirrorUrl(logoUrl, id);
+  const newBank: NewBank = {
+    ...bank,
+    id,
+    logoUrl: mirroredLogo.url,
+    logoChecksum: mirroredLogo.checksum,
+  };
 
   // Mirror banking app icons to S3
   if (bank.bankingApps) {
@@ -65,7 +76,15 @@ export async function createBank(
   return result;
 }
 
-export async function updateBank(updatedBank: NewBank): Promise<Bank> {
+export async function updateBank(
+  updatedBank: Omit<
+    NewBank,
+    "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+  > & {
+    logoUrl?: string;
+    logoChecksum?: string;
+  },
+): Promise<Bank> {
   await requireAdmin();
 
   updateBankSchema.strict().parse(updatedBank);
@@ -89,16 +108,14 @@ export async function updateBank(updatedBank: NewBank): Promise<Bank> {
     }
   }
 
-  // Mirror new bank logo to S3 if changed
-  const existingLogoChecksum = existingBank.logoChecksum;
-  const { checksum: newLogoChecksum } = await downloadFile(updatedBank.logoUrl);
-  if (
-    existingLogoChecksum !== newLogoChecksum ||
-    !(await isMirroredUrl(updatedBank.logoUrl))
-  ) {
+  // Only the Wero import supplies a logo, otherwise the existing one is kept
+  if (updatedBank.logoUrl && updatedBank.logoUrl !== existingBank.logoUrl) {
     const mirroredLogo = await mirrorUrl(updatedBank.logoUrl, updatedBank.id);
     updatedBank.logoUrl = mirroredLogo.url;
     updatedBank.logoChecksum = mirroredLogo.checksum;
+  } else {
+    updatedBank.logoUrl = existingBank.logoUrl;
+    updatedBank.logoChecksum = existingBank.logoChecksum;
   }
 
   // Mirror new banking app icons to S3 if changed

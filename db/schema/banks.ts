@@ -96,7 +96,10 @@ const baseBankSchema = createInsertSchema(banks).extend({
   website: countryOverrideSchema(z.url()),
   p2pPaymentsSupport: countryOverrideSchema(supportStatusesSchema),
   eCommercePaymentsSupport: countryOverrideSchema(supportStatusesSchema),
-  eCommerceFeatures: countryOverrideSchema(z.array(z.enum(eCommerceFeatures))),
+  // Optional like the column, only the Wero import fills it for new banks
+  eCommerceFeatures: countryOverrideSchema(
+    z.array(z.enum(eCommerceFeatures)),
+  ).optional(),
   posPaymentsSupport: countryOverrideSchema(supportStatusesSchema),
   standaloneAppSupport: countryOverrideSchema(supportStatusesSchema),
   bankingApps: z.array(
@@ -113,7 +116,7 @@ const baseBankSchema = createInsertSchema(banks).extend({
   notes: countryOverrideSchema(z.string().nullable()),
 });
 const bankRefinement = z.superRefine<
-  Omit<NewBank, "id" | "createdAt" | "updatedAt">
+  Omit<NewBank, "id" | "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt">
 >((bank, ctx) => {
   const countries = bank.countries ?? [];
 
@@ -179,9 +182,14 @@ const bankRefinement = z.superRefine<
   }
 });
 export const newBankSchema = baseBankSchema
-  .omit({ createdAt: true, updatedAt: true })
-  .extend({ id: z.uuid().optional() })
+  .omit({ logoUrl: true, logoChecksum: true, createdAt: true, updatedAt: true })
+  .extend({
+    id: z.uuid().optional(),
+    logoUrl: z.url().optional(),
+    logoChecksum: z.string().optional(),
+  })
   .check(bankRefinement);
 export const updateBankSchema = baseBankSchema
-  .omit({ createdAt: true, updatedAt: true })
+  .omit({ logoUrl: true, logoChecksum: true, createdAt: true, updatedAt: true })
+  .extend({ logoUrl: z.url().optional(), logoChecksum: z.string().optional() })
   .check(bankRefinement);

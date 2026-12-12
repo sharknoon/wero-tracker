@@ -36,23 +36,23 @@ export type ContributionStatus =
 
 export type AddMerchantContributionData = Omit<
   NewMerchant,
-  "id" | "createdAt" | "updatedAt"
+  "id" | "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
 >;
 export type EditOrDeleteMerchantContributionData = Omit<
   Merchant,
-  "createdAt" | "updatedAt"
+  "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
 >;
 export type MerchantContributionData =
   AddMerchantContributionData | EditOrDeleteMerchantContributionData;
 
 export type AddBankContributionData = Omit<
   NewBank,
-  "id" | "createdAt" | "updatedAt"
-> & { id?: string };
+  "id" | "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+> & { id?: string; logoUrl?: string; logoChecksum?: string };
 export type EditOrDeleteBankContributionData = Omit<
   Bank,
-  "createdAt" | "updatedAt"
->;
+  "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+> & { logoUrl?: string; logoChecksum?: string };
 export type BankContributionData =
   AddBankContributionData | EditOrDeleteBankContributionData;
 

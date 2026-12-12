@@ -1,7 +1,6 @@
 "use server";
 
 import { db } from "@/db";
-import { banks } from "@/db/schema/banks";
 import {
   AddBankContributionData as AddBankContributionData,
   AddMerchantContributionData,
@@ -13,15 +12,12 @@ import {
   EditOrDeleteBankContributionData,
   EditOrDeleteMerchantContributionData,
   MerchantContributionData,
-  NewContribution,
 } from "@/db/schema/contributions";
-import { merchants } from "@/db/schema/merchants";
 import { auth } from "@/lib/auth";
 import { and, count, eq } from "drizzle-orm";
-import { createInsertSchema, createSelectSchema } from "drizzle-zod";
 import { headers } from "next/headers";
 import z from "zod";
-import { cacheTag, revalidateTag, updateTag } from "next/cache";
+import { cacheTag, updateTag } from "next/cache";
 import { createBank, deleteBank, updateBank } from "./bank-actions";
 import {
   createMerchant,
@@ -29,29 +25,20 @@ import {
   updateMerchant,
 } from "./merchant-actions";
 import { requireAdmin, requireSession } from "./session-actions";
-import { downloadFile } from "@/lib/download";
+import {
+  BankContribution,
+  bankContributionSchema,
+  insertBankContribution,
+  WERO_IMPORT_USER_ID,
+} from "@/lib/bank-contributions";
+import {
+  MerchantContribution,
+  merchantContributionSchema,
+  insertMerchantContribution,
+} from "@/lib/merchant-contributions";
+import { withoutLogo } from "@/lib/logo";
 import { CONTRIBUTIONS_PAGE_SIZE } from "@/lib/constants";
 import stableStringify from "json-stable-stringify";
-
-const merchantContributionSchema = z.discriminatedUnion("action", [
-  z.strictObject({
-    action: z.literal("add"),
-    data: createInsertSchema(merchants).strict().omit({
-      id: true,
-      createdAt: true,
-      updatedAt: true,
-    }),
-  }),
-  z.strictObject({
-    action: z.union([z.literal("edit"), z.literal("delete")]),
-    data: createSelectSchema(merchants).strict().omit({
-      createdAt: true,
-      updatedAt: true,
-    }),
-    reason: z.string().max(2000),
-  }),
-]);
-type MerchantContribution = z.infer<typeof merchantContributionSchema>;
 
 export async function createMerchantContribution(
   contribution: MerchantContribution,
@@ -69,69 +56,15 @@ export async function createMerchantContribution(
     };
   }
 
-  let previousData = null;
-  if (contribution.action === "edit" || contribution.action === "delete") {
-    // Recalculate checksum for logo to detect changes
-    const { checksum } = await downloadFile(contribution.data.logoUrl);
-    contribution.data.logoChecksum = checksum;
-
-    const existing = await db.query.merchants.findFirst({
-      where: (m, { eq }) => eq(m.id, contribution.data.id),
-    });
-    if (existing) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { createdAt, updatedAt, ...rest } = existing;
-      previousData = rest;
-    }
-  }
-
-  const newContribution: NewContribution = {
-    type: "merchant",
-    action: contribution.action,
-    status: "pending",
-    data: contribution.data,
-    previousData,
-    reason: "reason" in contribution ? contribution.reason : null,
-    userId: session.user.id,
-  };
-  await db.insert(contributions).values(newContribution);
-
-  revalidateTag("contributions", "max");
+  await insertMerchantContribution(contribution, session.user.id);
 
   return { success: true, message: "Contribution submitted successfully" };
 }
 
-const bankContributionSchema = z.discriminatedUnion("action", [
-  z.strictObject({
-    action: z.literal("add"),
-    data: createInsertSchema(banks)
-      .strict()
-      .omit({
-        createdAt: true,
-        updatedAt: true,
-      })
-      .extend({ id: z.uuid().optional() }),
-    reason: z.string().max(2000).optional(),
-  }),
-  z.strictObject({
-    action: z.union([z.literal("edit"), z.literal("delete")]),
-    data: createSelectSchema(banks).strict().omit({
-      createdAt: true,
-      updatedAt: true,
-    }),
-    reason: z.string().max(2000),
-  }),
-]);
-type BankContribution = z.infer<typeof bankContributionSchema>;
-
 export async function createBankContribution(
   contribution: BankContribution,
-  userId?: string,
 ): Promise<{ success: boolean; message: string }> {
-  if (!userId) {
-    const session = await requireSession();
-    userId = session.user.id;
-  }
+  const session = await requireSession();
 
   const result = bankContributionSchema.safeParse(contribution);
   if (!result.success) {
@@ -141,39 +74,7 @@ export async function createBankContribution(
     };
   }
 
-  let previousData = null;
-  if (contribution.action === "edit" || contribution.action === "delete") {
-    // Recalculate checksum for logo to detect changes
-    const { checksum } = await downloadFile(contribution.data.logoUrl);
-    contribution.data.logoChecksum = checksum;
-    for (const app of contribution.data.bankingApps) {
-      const { checksum: appIconChecksum } = await downloadFile(app.iconUrl);
-      app.iconChecksum = appIconChecksum;
-    }
-
-    const existing = await db.query.banks.findFirst({
-      where: (b, { eq }) => eq(b.id, contribution.data.id),
-    });
-    if (existing) {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { createdAt, updatedAt, ...bank } = existing;
-
-      previousData = bank;
-    }
-  }
-
-  const newContribution: NewContribution = {
-    type: "bank",
-    action: contribution.action,
-    status: "pending",
-    data: contribution.data,
-    previousData,
-    reason: contribution.reason || null,
-    userId,
-  };
-  await db.insert(contributions).values(newContribution);
-
-  revalidateTag("contributions", "max");
+  await insertBankContribution(contribution, session.user.id);
 
   return { success: true, message: "Contribution submitted successfully" };
 }
@@ -297,10 +198,7 @@ export async function updateContributionData(
   if (!existing) {
     return { success: false, message: "Contribution not found" };
   }
-  if (
-    session.user.role !== "admin" &&
-    session.user.id !== existing.userId
-  ) {
+  if (session.user.role !== "admin" && session.user.id !== existing.userId) {
     throw new Error("Unauthorized");
   }
   if (existing.status !== "pending") {
@@ -315,6 +213,13 @@ export async function updateContributionData(
       message: "Deletion contributions cannot be edited",
     };
   }
+
+  // Logos are never accepted from the client, only contributions of the Wero
+  // import keep the one they were created with
+  const keepsLogo =
+    existing.type === "bank" && existing.userId === WERO_IMPORT_USER_ID;
+  const currentData = keepsLogo ? existing.data : withoutLogo(existing.data);
+  data = withoutLogo(data);
 
   const reason = existing.reason ?? "";
   const result =
@@ -336,7 +241,12 @@ export async function updateContributionData(
     };
   }
 
-  if (stableStringify(data) === stableStringify(existing.data)) {
+  if (keepsLogo) {
+    const { logoUrl, logoChecksum } = existing.data as BankContributionData;
+    data = { ...data, logoUrl, logoChecksum } as BankContributionData;
+  }
+
+  if (stableStringify(data) === stableStringify(currentData)) {
     return { success: true, message: "No changes made" };
   }
 
@@ -378,6 +288,13 @@ export async function rejectOrApproveContribution(
     };
   }
 
+  // Only the Wero import may set a logo, older contributions of users may
+  // still carry one
+  const data =
+    existing.type === "bank" && existing.userId === WERO_IMPORT_USER_ID
+      ? existing.data
+      : withoutLogo(existing.data);
+
   await db.transaction(async (tx) => {
     const updateData: Partial<Contribution> = {
       status: action,
@@ -393,26 +310,24 @@ export async function rejectOrApproveContribution(
     if (action === "approved") {
       if (existing.type === "merchant") {
         if (existing.action === "add") {
-          const addData = existing.data as AddMerchantContributionData;
+          const addData = data as AddMerchantContributionData;
           await createMerchant(addData);
         } else if (existing.action === "edit") {
-          const editData =
-            existing.data as EditOrDeleteMerchantContributionData;
+          const editData = data as EditOrDeleteMerchantContributionData;
           await updateMerchant(editData);
         } else if (existing.action === "delete") {
-          const deleteData =
-            existing.data as EditOrDeleteMerchantContributionData;
+          const deleteData = data as EditOrDeleteMerchantContributionData;
           await deleteMerchant(deleteData.id);
         }
       } else if (existing.type === "bank") {
         if (existing.action === "add") {
-          const addData = existing.data as AddBankContributionData;
+          const addData = data as AddBankContributionData;
           await createBank(addData);
         } else if (existing.action === "edit") {
-          const editData = existing.data as EditOrDeleteBankContributionData;
+          const editData = data as EditOrDeleteBankContributionData;
           await updateBank(editData);
         } else if (existing.action === "delete") {
-          const deleteData = existing.data as EditOrDeleteBankContributionData;
+          const deleteData = data as EditOrDeleteBankContributionData;
           await deleteBank(deleteData.id);
         }
       }

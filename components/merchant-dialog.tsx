@@ -160,8 +160,6 @@ interface MerchantFormContentProps {
   onAliasInputChange: (value: string) => void;
   onAddAlias: () => void;
   onRemoveAlias: (alias: string) => void;
-  logoUrl: string;
-  onLogoUrlChange: (value: string) => void;
   website: string;
   onWebsiteChange: (value: string) => void;
   category: Merchant["category"];
@@ -184,8 +182,6 @@ function MerchantFormContent({
   onAliasInputChange,
   onAddAlias,
   onRemoveAlias,
-  logoUrl,
-  onLogoUrlChange,
   website,
   onWebsiteChange,
   category,
@@ -225,32 +221,6 @@ function MerchantFormContent({
         onRemoveAlias={onRemoveAlias}
         placeholder="Add alias (helps with search)"
       />
-
-      {submitType === "admin" && (
-        <div className="space-y-2">
-          <Label htmlFor="bank-logo">
-            Logo URL <span className="text-destructive">*</span>
-          </Label>
-          <div className="flex items-center gap-2">
-            {logoUrl && (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={logoUrl}
-                alt="Icon preview"
-                className="size-8 shrink-0 rounded-md object-contain bg-white"
-              />
-            )}
-            <Input
-              id="bank-logo"
-              type="url"
-              placeholder="https://example.com/logo.png"
-              value={logoUrl}
-              onChange={(e) => onLogoUrlChange(e.target.value)}
-              required
-            />
-          </div>
-        </div>
-      )}
 
       <div className="space-y-2">
         <Label htmlFor="website">
@@ -357,7 +327,6 @@ export function MerchantDialog() {
   const [name, setName] = useState("");
   const [aliases, setAliases] = useState<string[]>([]);
   const [aliasInput, setAliasInput] = useState("");
-  const [logoUrl, setLogoUrl] = useState<Merchant["logoUrl"]>("");
   const [website, setWebsite] = useState("");
   const [category, setCategory] = useState<Merchant["category"]>("other");
   const [weroSupport, setWeroSupport] = useState<SupportStatus>("unknown");
@@ -369,7 +338,6 @@ export function MerchantDialog() {
     setName("");
     setAliases([]);
     setAliasInput("");
-    setLogoUrl("");
     setWebsite("");
     setCategory("other");
     setWeroSupport("unknown");
@@ -382,7 +350,6 @@ export function MerchantDialog() {
   ) => {
     setName(merchant.name);
     setAliases(merchant.aliases ?? []);
-    setLogoUrl(merchant.logoUrl);
     setWebsite(merchant.website);
     setCategory(merchant.category);
     setWeroSupport(merchant.weroSupport);
@@ -465,11 +432,6 @@ export function MerchantDialog() {
       name,
       aliases,
       website,
-      logoUrl,
-      logoChecksum:
-        review.data.logoUrl === logoUrl
-          ? review.data.logoChecksum
-          : "WILL BE CALCULATED ON REVIEW",
       category,
       weroSupport,
       // Keep an empty original (null/undefined) as-is so it doesn't count as a change
@@ -511,12 +473,13 @@ export function MerchantDialog() {
     setIsSubmitting(true);
     try {
       if (action === "add") {
-        const newMerchant: Omit<NewMerchant, "id"> = {
+        const newMerchant: Omit<
+          NewMerchant,
+          "id" | "logoUrl" | "logoChecksum"
+        > = {
           name,
           aliases,
           website,
-          logoUrl: `https://www.google.com/s2/favicons?domain=${new URL(website).hostname}&sz=64`,
-          logoChecksum: "WILL BE CALCULATED ON REVIEW",
           category,
           weroSupport,
           notes,
@@ -538,16 +501,14 @@ export function MerchantDialog() {
           toast.success("Merchant created successfully!");
         }
       } else {
-        const updatedMerchant: Omit<Merchant, "createdAt" | "updatedAt"> = {
+        const updatedMerchant: Omit<
+          Merchant,
+          "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+        > = {
           id: existingMerchant!.id,
           name,
           aliases,
           website,
-          logoUrl: logoUrl,
-          logoChecksum:
-            existingMerchant!.logoUrl === logoUrl
-              ? existingMerchant!.logoChecksum
-              : "WILL BE CALCULATED ON REVIEW",
           category,
           weroSupport,
           notes,
@@ -663,8 +624,6 @@ export function MerchantDialog() {
                 onAliasInputChange={setAliasInput}
                 onAddAlias={handleAddAlias}
                 onRemoveAlias={handleRemoveAlias}
-                logoUrl={logoUrl}
-                onLogoUrlChange={setLogoUrl}
                 website={website}
                 onWebsiteChange={setWebsite}
                 category={category}

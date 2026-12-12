@@ -7,12 +7,12 @@ import {
   NewMerchant,
   newMerchantSchema,
 } from "@/db/schema/merchants";
-import { del, isMirroredUrl, mirrorUrl } from "@/lib/s3";
+import { del, mirrorUrl } from "@/lib/s3";
 import { requireAdmin } from "@/actions/session-actions";
 import { eq, asc, sql, ilike, and, ne } from "drizzle-orm";
 import { cacheLife, cacheTag, updateTag } from "next/cache";
-import { downloadFile } from "@/lib/download";
 import { getDomain } from "tldts";
+import { resolveLogoUrl } from "@/lib/logo";
 
 export async function getAllMerchants() {
   "use cache";
@@ -26,7 +26,10 @@ export async function getAllMerchants() {
 }
 
 export async function createMerchant(
-  merchant: Omit<NewMerchant, "id" | "createdAt" | "updatedAt">,
+  merchant: Omit<
+    NewMerchant,
+    "id" | "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+  >,
 ): Promise<Merchant> {
   await requireAdmin();
 
@@ -34,14 +37,17 @@ export async function createMerchant(
     .strict()
     .omit({
       id: true,
+      logoUrl: true,
+      logoChecksum: true,
       createdAt: true,
       updatedAt: true,
     })
     .parse(merchant);
 
   const id = crypto.randomUUID();
-  const mirroredLogo = await mirrorUrl(merchant.logoUrl, id);
-  const value: NewMerchant = {
+  const logoUrl = await resolveLogoUrl(merchant.website);
+  const mirroredLogo = await mirrorUrl(logoUrl, id);
+  const newMerchant: NewMerchant = {
     ...merchant,
     id,
     logoUrl: mirroredLogo.url,
@@ -50,7 +56,7 @@ export async function createMerchant(
 
   const result = await db
     .insert(merchantsTable)
-    .values(value)
+    .values(newMerchant)
     .returning()
     .then(([inserted]) => inserted);
 
@@ -60,37 +66,26 @@ export async function createMerchant(
 }
 
 export async function updateMerchant(
-  merchant: Omit<NewMerchant, "createdAt" | "updatedAt">,
+  merchant: Omit<
+    NewMerchant,
+    "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"
+  >,
 ): Promise<Merchant> {
   await requireAdmin();
 
   newMerchantSchema
     .strict()
     .omit({
+      logoUrl: true,
+      logoChecksum: true,
       createdAt: true,
       updatedAt: true,
     })
     .parse(merchant);
 
-  // Fetch existing merchant to detect changed logos
-  const existingMerchant = await db
-    .select()
-    .from(merchantsTable)
-    .where(eq(merchantsTable.id, merchant.id))
-    .then(([m]) => m);
-
-  const existingLogoChecksum = existingMerchant.logoChecksum;
-  const { checksum: newLogoChecksum } = await downloadFile(merchant.logoUrl);
-  const mirroredLogo =
-    existingLogoChecksum !== newLogoChecksum ||
-    !(await isMirroredUrl(existingMerchant.logoUrl))
-      ? await mirrorUrl(merchant.logoUrl, merchant.id)
-      : {
-          url: existingMerchant.logoUrl,
-          checksum: existingMerchant.logoChecksum,
-        };
-
-  const value: NewMerchant = {
+  const logoUrl = await resolveLogoUrl(merchant.website);
+  const mirroredLogo = await mirrorUrl(logoUrl, merchant.id);
+  const updatedMerchant: NewMerchant = {
     ...merchant,
     logoUrl: mirroredLogo.url,
     logoChecksum: mirroredLogo.checksum,
@@ -98,7 +93,7 @@ export async function updateMerchant(
 
   const result = await db
     .update(merchantsTable)
-    .set(value)
+    .set(updatedMerchant)
     .where(eq(merchantsTable.id, merchant.id))
     .returning()
     .then(([updated]) => updated);

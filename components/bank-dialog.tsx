@@ -358,8 +358,6 @@ interface BankFormContentProps {
   onAliasInputChange: (value: string) => void;
   onAddAlias: () => void;
   onRemoveAlias: (alias: string) => void;
-  logoUrl: string;
-  onLogoUrlChange: (value: string) => void;
   website: Bank["website"];
   onWebsiteChange: (value: Bank["website"]) => void;
   countries: string[];
@@ -392,8 +390,6 @@ function BankFormContent({
   onAliasInputChange,
   onAddAlias,
   onRemoveAlias,
-  logoUrl,
-  onLogoUrlChange,
   website,
   onWebsiteChange,
   countries,
@@ -457,32 +453,6 @@ function BankFormContent({
         onRemoveAlias={onRemoveAlias}
         placeholder="Add alias (helps with search)"
       />
-
-      {submitType === "admin" && (
-        <div className="space-y-2">
-          <Label htmlFor="bank-logo">
-            Icon URL <span className="text-destructive">*</span>
-          </Label>
-          <div className="flex items-center gap-2">
-            {logoUrl && (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={logoUrl}
-                alt="Icon preview"
-                className="size-8 shrink-0 rounded-md object-contain bg-white"
-              />
-            )}
-            <Input
-              id="bank-logo"
-              type="url"
-              placeholder="https://example.com/icon.png"
-              value={logoUrl}
-              onChange={(e) => onLogoUrlChange(e.target.value)}
-              required
-            />
-          </div>
-        </div>
-      )}
 
       <CountrySelector
         countries={countries}
@@ -620,7 +590,6 @@ export function BankDialog() {
   const [name, setName] = useState<Bank["name"]>({ default: "" });
   const [aliases, setAliases] = useState<Bank["aliases"]>([]);
   const [aliasInput, setAliasInput] = useState<Bank["aliases"][number]>("");
-  const [logoUrl, setLogoUrl] = useState<Bank["logoUrl"]>("");
   const [website, setWebsite] = useState<Bank["website"]>({
     default: "",
   });
@@ -646,7 +615,6 @@ export function BankDialog() {
     setName({ default: "" });
     setAliases([]);
     setAliasInput("");
-    setLogoUrl("");
     setWebsite({ default: "" });
     setCountries([]);
     setP2pPaymentsSupport({ default: "unknown" });
@@ -661,7 +629,6 @@ export function BankDialog() {
   const populateFormFromBank = (bank: Bank | BankContributionData) => {
     setName(bank.name);
     setAliases(bank.aliases ?? []);
-    setLogoUrl(bank.logoUrl);
     setWebsite(bank.website);
     setCountries(bank.countries ?? []);
     setP2pPaymentsSupport(bank.p2pPaymentsSupport);
@@ -813,9 +780,6 @@ export function BankDialog() {
       name,
       aliases,
       website,
-      logoUrl,
-      logoChecksum:
-        review.data.logoUrl === logoUrl ? review.data.logoChecksum : pending,
       countries,
       p2pPaymentsSupport,
       eCommercePaymentsSupport,
@@ -867,12 +831,10 @@ export function BankDialog() {
     setIsSubmitting(true);
     try {
       if (action === "add") {
-        const newBank: Omit<NewBank, "id"> = {
+        const newBank: Omit<NewBank, "logoUrl" | "logoChecksum" | "id"> = {
           name,
           aliases,
           website,
-          logoUrl: `https://www.google.com/s2/favicons?domain=${new URL(website.default).hostname}&sz=64`,
-          logoChecksum: "WILL BE CALCULATED ON REVIEW",
           countries,
           p2pPaymentsSupport,
           eCommercePaymentsSupport,
@@ -901,16 +863,11 @@ export function BankDialog() {
           toast.success("Bank created successfully!");
         }
       } else {
-        const updatedBank: Omit<Bank, "createdAt" | "updatedAt"> = {
+        const updatedBank: Omit<Bank, "logoUrl" | "logoChecksum" | "createdAt" | "updatedAt"> = {
           id: existingBank!.id,
           name,
           aliases,
           website,
-          logoUrl,
-          logoChecksum:
-            existingBank!.logoUrl === logoUrl
-              ? existingBank!.logoChecksum
-              : "WILL BE CALCULATED ON REVIEW",
           countries,
           p2pPaymentsSupport,
           eCommercePaymentsSupport,
@@ -1037,8 +994,6 @@ export function BankDialog() {
                 onAliasInputChange={setAliasInput}
                 onAddAlias={handleAddAlias}
                 onRemoveAlias={handleRemoveAlias}
-                logoUrl={logoUrl}
-                onLogoUrlChange={setLogoUrl}
                 website={website}
                 onWebsiteChange={setWebsite}
                 countries={countries}
