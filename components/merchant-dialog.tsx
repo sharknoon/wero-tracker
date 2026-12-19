@@ -257,9 +257,12 @@ function MerchantFormContent({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {supportStatusOptions.map((option) => (
-                <SelectItem key={option.value} value={option.value}>
-                  <option.icon className={option.iconColor} size={16} />
+              {Object.values(supportStatusOptions).map((option) => (
+                <SelectItem key={option.status} value={option.status}>
+                  <option.icon
+                    style={{ color: `var(${option.colorCSSVar})` }}
+                    size={16}
+                  />
                   {option.label}
                 </SelectItem>
               ))}
@@ -696,7 +699,11 @@ export function MerchantDialog() {
               <Item key={m.id} variant="outline" size="sm">
                 <ItemMedia variant="image">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={m.logoUrl} alt="" className="bg-white" />
+                  <img
+                    src={m.logoUrl || undefined}
+                    alt=""
+                    className="bg-white"
+                  />
                 </ItemMedia>
                 <ItemContent>
                   <ItemTitle>{m.name}</ItemTitle>

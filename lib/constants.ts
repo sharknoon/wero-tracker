@@ -2,6 +2,7 @@ import type { ECommerceFeature } from "@/db/schema/banks";
 import type { Merchant } from "@/db/schema/merchants";
 import type { SupportStatus } from "@/db/schema/support";
 import {
+  type LucideIcon,
   CircleCheck,
   CircleQuestionMark,
   CircleX,
@@ -50,36 +51,38 @@ export const countries: string[] = [
 
 // All available support statuses
 export const supportStatusOptions: {
-  icon: React.ElementType;
-  iconColor: string;
-  value: SupportStatus;
-  label: string;
-}[] = [
-  {
-    icon: CircleCheck,
-    iconColor: "text-status-supported",
-    value: "supported",
+  [S in SupportStatus]: {
+    status: S;
+    label: string;
+    icon: LucideIcon;
+    colorCSSVar: string;
+  };
+} = {
+  supported: {
+    status: "supported",
     label: "Supported",
+    icon: CircleCheck,
+    colorCSSVar: "--status-supported",
   },
-  {
-    icon: Clock,
-    iconColor: "text-status-announced",
-    value: "announced",
+  announced: {
+    status: "announced",
     label: "Announced",
+    icon: Clock,
+    colorCSSVar: "--status-announced",
   },
-  {
-    icon: CircleX,
-    iconColor: "text-status-unsupported",
-    value: "unsupported",
+  unsupported: {
+    status: "unsupported",
     label: "Unsupported",
+    icon: CircleX,
+    colorCSSVar: "--status-unsupported",
   },
-  {
-    icon: CircleQuestionMark,
-    iconColor: "text-status-unknown",
-    value: "unknown",
+  unknown: {
+    status: "unknown",
     label: "Unknown",
+    icon: CircleQuestionMark,
+    colorCSSVar: "--status-unknown",
   },
-];
+};
 
 // Extra eCommerce use cases, shown below the regular eCommerce support
 export const eCommerceFeatureOptions: Record<

@@ -1,51 +1,14 @@
 import { cn } from "cn";
-import {
-  Check,
-  CircleCheck,
-  Clock,
-  CircleX,
-  CircleQuestionMark,
-} from "lucide-react";
 import { SupportStatus } from "@/db/schema/support";
+import { supportStatusOptions } from "@/lib/constants";
 
 interface StatusBadgeProps {
   status: SupportStatus;
   compact?: boolean;
 }
 
-const statusConfig: Record<
-  SupportStatus,
-  {
-    label: string;
-    icon: typeof Check;
-    colorCSSVar: string;
-  }
-> = {
-  supported: {
-    label: "Supported",
-    icon: CircleCheck,
-    colorCSSVar: "--status-supported",
-  },
-  announced: {
-    label: "Announced",
-    icon: Clock,
-    colorCSSVar: "--status-announced",
-  },
-  unsupported: {
-    label: "Not Available",
-    icon: CircleX,
-    colorCSSVar: "--status-unsupported",
-  },
-  unknown: {
-    label: "Unknown",
-    icon: CircleQuestionMark,
-    colorCSSVar: "--status-unknown",
-  },
-};
-
 export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
-  const config = statusConfig[status];
-  const Icon = config.icon;
+  const config = supportStatusOptions[status];
 
   return (
     <div
@@ -66,7 +29,7 @@ export function StatusBadge({ status, compact = false }: StatusBadgeProps) {
           color: `var(${config.colorCSSVar})`,
         }}
       >
-        <Icon size={compact ? 12 : 14} />
+        <config.icon size={compact ? 12 : 14} />
         {!compact && <span>{config.label}</span>}
       </div>
     </div>

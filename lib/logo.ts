@@ -1,8 +1,8 @@
-const logoCandidates = (hostname: string) => [
+const logoCandidates = (url: URL) => [
   // DuckDuckGo returns a 404 if no icon is found
-  `https://icons.duckduckgo.com/ip3/${hostname}.ico`,
+  `https://icons.duckduckgo.com/ip3/${url.hostname}.ico`,
   // Google returns a 404 together with its generic globe icon if no icon is found
-  `https://www.google.com/s2/favicons?domain=${hostname}&sz=64`,
+  `https://www.google.com/s2/favicons?domain=${url.hostname}&sz=64`,
 ];
 
 type WithoutLogo<T> = T extends unknown
@@ -19,7 +19,7 @@ export function withoutLogo<T extends object>(data: T): WithoutLogo<T> {
 }
 
 export async function resolveLogoUrl(website: string): Promise<string> {
-  const candidates = logoCandidates(new URL(website).hostname);
+  const candidates = logoCandidates(new URL(website));
   for (const url of candidates) {
     try {
       const response = await fetch(url, { method: "HEAD" });

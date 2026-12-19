@@ -533,9 +533,12 @@ export function SupportStatusSelect({
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
-        {supportStatusOptions.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            <option.icon className={option.iconColor} size={16} />
+        {Object.values(supportStatusOptions).map((option) => (
+          <SelectItem key={option.status} value={option.status}>
+            <option.icon
+              style={{ color: `var(${option.colorCSSVar})` }}
+              size={16}
+            />
             {option.label}
           </SelectItem>
         ))}
@@ -543,11 +546,11 @@ export function SupportStatusSelect({
     </Select>
   );
 
-  const statusCounts = supportStatusOptions
+  const statusCounts = Object.values(supportStatusOptions)
     .map((option) => ({
       option,
       count: countries.filter(
-        (c) => (supportStatus[c] ?? supportStatus.default) === option.value,
+        (c) => (supportStatus[c] ?? supportStatus.default) === option.status,
       ).length,
     }))
     .filter(({ count }) => count > 0);
@@ -589,10 +592,13 @@ export function SupportStatusSelect({
               <span className="flex items-center gap-3 font-normal min-w-0">
                 {statusCounts.map(({ option, count }) => (
                   <span
-                    key={option.value}
+                    key={option.status}
                     className="flex items-center gap-1 shrink-0"
                   >
-                    <option.icon className={option.iconColor} size={16} />
+                    <option.icon
+                      style={{ color: `var(${option.colorCSSVar})` }}
+                      size={16}
+                    />
                     {count}
                   </span>
                 ))}

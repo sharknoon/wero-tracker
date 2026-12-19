@@ -1,13 +1,7 @@
 import { StatusDot } from "./status-badge";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { SupportStatus } from "@/db/schema/support";
-
-const items: { status: SupportStatus; label: string }[] = [
-  { status: "supported", label: "Supported" },
-  { status: "announced", label: "Announced" },
-  { status: "unsupported", label: "Unsupported" },
-  { status: "unknown", label: "Unknown" },
-];
+import { supportStatusOptions } from "@/lib/constants";
 
 export function Legend({
   selectedStatuses,
@@ -30,14 +24,14 @@ export function Legend({
         className="flex-wrap"
         aria-label="Filter by status"
       >
-        {items.map((item) => (
+        {Object.values(supportStatusOptions).map((o) => (
           <ToggleGroupItem
-            key={item.status}
-            value={item.status}
+            key={o.status}
+            value={o.status}
             className="gap-2 text-muted-foreground data-[state=on]:text-foreground"
           >
-            <StatusDot status={item.status} />
-            {item.label}
+            <StatusDot status={o.status} />
+            {o.label}
           </ToggleGroupItem>
         ))}
       </ToggleGroup>

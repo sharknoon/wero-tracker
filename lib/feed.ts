@@ -62,7 +62,7 @@ function category(value: MerchantCategory): string {
 }
 
 function status(value: SupportStatus): string {
-  const option = supportStatusOptions.find((o) => o.value === value);
+  const option = supportStatusOptions[value];
   return escapeHtml(option?.label ?? value);
 }
 
